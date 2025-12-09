@@ -1,0 +1,15 @@
+---
+- name: Reboot Netgear M4300 Switch
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Reboot switch with confirmation
+      netgear.m4300.m4300_reboot:
+        confirm: true
+        delay: 10
+      register: reboot_result
+
+    - name: Show reboot result
+      debug:
+        var: reboot_result
