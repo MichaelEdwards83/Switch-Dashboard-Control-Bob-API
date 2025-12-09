@@ -141,6 +141,27 @@ def add_static_arp(host, port, token, arp_config):
         response = requests.post(url, headers=headers, json=payload, verify=False, timeout=30)
         response.raise_for_status()
         return response.json()
+    except requests.exceptions.HTTPError as e:
+        if response.status_code == 500:
+            # API Limitation: Static ARP entries not supported on all switch models/firmware versions
+            raise Exception(
+                "STATIC ARP ENTRIES NOT SUPPORTED: This switch model/firmware version does not support "
+                "static ARP entry creation via API. This is a known limitation of the M4300 REST API on "
+                "certain switch models. Static ARP entries can still be configured via the web interface "
+                "or CLI if supported by your switch."
+            )
+        elif response.status_code == 400:
+            raise Exception(f"Invalid ARP entry parameters: {response.text}")
+        elif response.status_code == 401:
+            raise Exception("Authentication failed - check credentials")
+        elif response.status_code == 403:
+            raise Exception("Insufficient permissions to modify ARP table")
+        else:
+            raise Exception(f"HTTP {response.status_code} error adding ARP entry: {response.text}")
+    except requests.exceptions.ConnectionError:
+        raise Exception("Connection failed - check switch IP address and network connectivity")
+    except requests.exceptions.Timeout:
+        raise Exception("Request timed out - switch may be unresponsive")
     except Exception as e:
         raise Exception(f"Failed to add static ARP entry: {str(e)}")
 

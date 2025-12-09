@@ -1,0 +1,39 @@
+---
+- name: Save M4300 Configuration
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Save running configuration to startup configuration
+      netgear.m4300.m4300_config_management:
+        operation: save
+      register: save_result
+
+    - name: Display save operation result
+      debug:
+        msg: |
+          === CONFIGURATION SAVE RESULT ===
+
+          Operation: {{ save_result.message | default('Unknown') }}
+          Changed: {{ save_result.changed | default(false) }}
+          Result: {{ save_result.result | default('No result returned') }}
+
+          === SAVE OPERATION COMPLETE ===
+
+    - name: Compare configurations after save (should show no differences)
+      netgear.m4300.m4300_config_management:
+        operation: compare
+        compare_type: rtos
+      register: compare_after_save
+
+    - name: Display post-save comparison
+      debug:
+        msg: |
+          === POST-SAVE CONFIGURATION COMPARISON ===
+
+          This comparison should show minimal or no differences since we just saved the running config to startup config.
+          If there are differences, it may indicate the save operation didn't complete successfully.
+
+          Comparison Result: {{ compare_after_save.result | default('No comparison data') }}
+
+          === COMPARISON COMPLETE ===

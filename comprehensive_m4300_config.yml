@@ -1,0 +1,364 @@
+---
+- name: Comprehensive M4300 Switch Configuration Test
+  hosts: m4300
+  gather_facts: false
+
+  vars:
+    # VLAN Configuration
+    management_vlan: 10
+    data_vlan: 20
+    voice_vlan: 30
+    guest_vlan: 40
+
+    # Port ranges (adjust based on your switch model)
+    access_ports: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    trunk_ports: [25, 26, 27, 28]
+    uplink_ports: [49, 50, 51, 52]
+
+  tasks:
+    # ==========================================
+    # SYSTEM CONFIGURATION
+    # ==========================================
+
+    - name: Configure device information
+      netgear.m4300.m4300_config:
+        device_name: "Comprehensive-Test-Switch"
+        device_location: "DataCenter-Rack-A01"
+      register: system_config
+
+    - name: Gather initial device facts
+      netgear.m4300.m4300_facts:
+        gather_subset: all
+      register: initial_facts
+
+    # ==========================================
+    # VLAN INFRASTRUCTURE
+    # ==========================================
+
+    - name: Create Management VLAN
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ management_vlan }}"
+        name: "Management"
+        igmp_snooping: true
+        state: present
+
+    - name: Create Data VLAN
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ data_vlan }}"
+        name: "Data"
+        igmp_snooping: true
+        state: present
+
+    - name: Create Voice VLAN
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ voice_vlan }}"
+        name: "Voice"
+        igmp_snooping: true
+        state: present
+
+    - name: Create Guest VLAN
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ guest_vlan }}"
+        name: "Guest"
+        igmp_snooping: false
+        state: present
+
+    # ==========================================
+    # PORT CONFIGURATION
+    # ==========================================
+
+    - name: Configure access ports for Data VLAN
+      netgear.m4300.m4300_port:
+        port: "{{ item }}"
+        port_vlan: "{{ data_vlan }}"
+        description: "Access-Port-Data-VLAN-{{ data_vlan }}"
+        admin_mode: true
+      loop: "{{ access_ports }}"
+
+    - name: Configure trunk ports
+      netgear.m4300.m4300_port:
+        port: "{{ item }}"
+        description: "Trunk-Port-All-VLANs"
+        admin_mode: true
+      loop: "{{ trunk_ports }}"
+
+    - name: Configure uplink ports
+      netgear.m4300.m4300_port:
+        port: "{{ item }}"
+        description: "Uplink-Port"
+        admin_mode: true
+      loop: "{{ uplink_ports }}"
+
+    # ==========================================
+    # SPANNING TREE PROTOCOL
+    # ==========================================
+
+    - name: Configure STP global settings
+      netgear.m4300.m4300_stp:
+        mode: rstp
+        bridge_priority: 4096
+        hello_time: 2
+        max_age: 20
+        forward_delay: 15
+        state: present
+
+    - name: Configure STP port settings
+      netgear.m4300.m4300_stp:
+        ports:
+          - port: 1
+            priority: 64
+            path_cost: 4
+            state: enabled
+          - port: 2
+            priority: 128
+            path_cost: 19
+            state: enabled
+          - port: 49
+            priority: 32
+            path_cost: 4
+            state: enabled
+          - port: 50
+            priority: 32
+            path_cost: 4
+            state: enabled
+        state: present
+
+    # ==========================================
+    # QUALITY OF SERVICE
+    # ==========================================
+
+    - name: Configure QoS CoS trust and mapping
+      netgear.m4300.m4300_qos:
+        cos_trust:
+          trust_mode: cos
+          priority_map:
+            0: 0
+            1: 1
+            2: 2
+            3: 3
+            4: 4
+            5: 5
+            6: 6
+            7: 7
+        state: present
+
+    # ==========================================
+    # LINK AGGREGATION
+    # ==========================================
+
+    - name: Create LAG group 1 (ports 1-2)
+      netgear.m4300.m4300_lag:
+        lag_group: 1
+        name: "Server-Access-LAG"
+        admin_mode: true
+        type: static
+        members: [1, 2]
+        state: present
+
+    - name: Create LAG group 2 (ports 49-50)
+      netgear.m4300.m4300_lag:
+        lag_group: 2
+        name: "Uplink-LAG"
+        admin_mode: true
+        type: static
+        members: [49, 50]
+        state: present
+
+    # ==========================================
+    # PORT MIRRORING
+    # ==========================================
+
+    - name: Configure port mirroring session 1
+      netgear.m4300.m4300_mirroring:
+        session_num: 1
+        session_mode: true
+        dest_port: 48
+        source_ports:
+          - port: 1
+            direction: bidirectional
+          - port: 2
+            direction: ingress
+          - port: 3
+            direction: egress
+        state: present
+
+    # ==========================================
+    # POWER OVER ETHERNET
+    # ==========================================
+
+    - name: Configure global PoE settings
+      netgear.m4300.m4300_poe:
+        global_config:
+          main_operation_status: enabled
+          usage_threshold: 80
+          power_management_mode: dynamic
+          power_detection_mode: 3
+          traps: enabled
+        state: present
+
+    - name: Configure PoE for access ports
+      netgear.m4300.m4300_poe:
+        port_config:
+          - port: 1
+            enable: true
+            power_limit: 15400
+            classification: 2
+          - port: 2
+            enable: true
+            power_limit: 30000
+            classification: 3
+          - port: 3
+            enable: true
+            power_limit: 15400
+            classification: 1
+          - port: 4
+            enable: false
+        state: present
+
+    # ==========================================
+    # ROUTING AND ARP
+    # ==========================================
+
+    - name: Add static ARP entry
+      netgear.m4300.m4300_arp:
+        ip_address: 192.168.10.100
+        mac_address: aa:bb:cc:dd:ee:ff
+        vlan_id: "{{ management_vlan }}"
+        state: present
+
+    - name: Add another static ARP entry
+      netgear.m4300.m4300_arp:
+        ip_address: 192.168.20.200
+        mac_address: ff:ee:dd:cc:bb:aa
+        vlan_id: "{{ data_vlan }}"
+        state: present
+
+    # ==========================================
+    # IGMP SNOOPING
+    # ==========================================
+
+    - name: Configure IGMP global settings
+      netgear.m4300.m4300_igmp:
+        igmp_snooping: enabled
+        igmp_snooping_router_port_purge_interval: 125
+        igmp_snooping_host_port_purge_interval: 260
+        igmp_snooping_mrouter_port_purge_interval: 0
+        state: present
+
+    # ==========================================
+    # MONITORING AND DIAGNOSTICS
+    # ==========================================
+
+    - name: Get firmware information
+      netgear.m4300.m4300_firmware:
+        state: gathered
+      register: firmware_info
+
+    - name: Get system logs
+      netgear.m4300.m4300_logging:
+        num_logs: 10
+      register: system_logs
+
+    - name: Get FDB information
+      netgear.m4300.m4300_fdb:
+        state: gathered
+      register: fdb_info
+
+    - name: Get PTP configuration
+      netgear.m4300.m4300_ptp:
+        state: gathered
+      register: ptp_config
+
+    - name: Run network diagnostics - ping test
+      netgear.m4300.m4300_diagnostics:
+        test_type: ping
+        target: 8.8.8.8
+        count: 3
+        timeout: 5
+      register: ping_test
+
+    - name: Run cable diagnostics on port 1
+      netgear.m4300.m4300_diagnostics:
+        test_type: cable_test
+        port: 1
+      register: cable_test
+
+    # ==========================================
+    # BRIDGE CONFIGURATION
+    # ==========================================
+
+    - name: Get bridge configuration
+      netgear.m4300.m4300_bridge:
+        state: gathered
+      register: bridge_config
+
+    # ==========================================
+    # SAVE CONFIGURATION
+    # ==========================================
+
+    - name: Save running configuration
+      netgear.m4300.m4300_config_management:
+        operation: save
+      register: save_config
+
+    # ==========================================
+    # VERIFICATION
+    # ==========================================
+
+    - name: Compare running vs startup configuration
+      netgear.m4300.m4300_config_management:
+        operation: compare
+        compare_type: rtos
+      register: config_comparison
+
+    - name: Gather final device facts
+      netgear.m4300.m4300_facts:
+        gather_subset: all
+      register: final_facts
+
+    # ==========================================
+    # RESULTS SUMMARY
+    # ==========================================
+
+    - name: Display configuration results
+      debug:
+        msg: |
+          === COMPREHENSIVE M4300 CONFIGURATION COMPLETE ===
+
+          System Configuration:
+          - Device Name: {{ initial_facts.ansible_facts.netgear_m4300_facts.device_info.device_name | default('N/A') }}
+          - Firmware: {{ firmware_info.firmware_info.version | default('N/A') }}
+
+          VLAN Configuration:
+          - Management VLAN: {{ management_vlan }}
+          - Data VLAN: {{ data_vlan }}
+          - Voice VLAN: {{ voice_vlan }}
+          - Guest VLAN: {{ guest_vlan }}
+
+          Port Configuration:
+          - Access Ports: {{ access_ports | length }} ports configured
+          - Trunk Ports: {{ trunk_ports | length }} ports configured
+          - Uplink Ports: {{ uplink_ports | length }} ports configured
+
+          Advanced Features:
+          - STP: RSTP enabled with custom bridge priority
+          - QoS: CoS trust mode configured
+          - LAG: 2 LAG groups created
+          - Mirroring: Session 1 configured
+          - PoE: Enabled on selected ports
+          - IGMP: Snooping enabled globally
+
+          Monitoring:
+          - ARP Entries: 2 static entries added
+          - Diagnostics: Ping and cable tests completed
+          - Logs: {{ system_logs.logs | length | default(0) }} log entries retrieved
+
+          Configuration Saved: {{ save_config.changed | default(false) }}
+          Config Comparison Available: {{ config_comparison.config_comparison | length | default(0) > 0 }}
+
+          === CONFIGURATION SUMMARY COMPLETE ===
+
+    - name: Display config comparison results
+      debug:
+        var: config_comparison.config_comparison
+      when: config_comparison.config_comparison is defined

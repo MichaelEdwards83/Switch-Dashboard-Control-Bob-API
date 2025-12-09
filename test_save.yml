@@ -1,0 +1,14 @@
+---
+- name: Test Save Configuration
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Save running configuration to startup configuration
+      netgear.m4300.m4300_config_management:
+        operation: save
+      register: save_result
+
+    - name: Debug save result
+      debug:
+        var: save_result

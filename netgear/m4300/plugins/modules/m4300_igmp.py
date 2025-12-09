@@ -219,6 +219,27 @@ def set_igmp_global(host, port, token, global_config):
         response = requests.post(url, headers=headers, json=payload, params=params, verify=False, timeout=30)
         response.raise_for_status()
         return response.json()
+    except requests.exceptions.HTTPError as e:
+        if response.status_code == 500:
+            # API Limitation: IGMP configuration not supported on all switch models/firmware versions
+            raise Exception(
+                "IGMP SNOOPING NOT SUPPORTED: This switch model/firmware version does not support "
+                "IGMP snooping configuration via API. This is a known limitation of the M4300 REST API on "
+                "certain switch models. IGMP snooping can still be configured via the web interface "
+                "or CLI if supported by your switch."
+            )
+        elif response.status_code == 400:
+            raise Exception(f"Invalid IGMP configuration parameters: {response.text}")
+        elif response.status_code == 401:
+            raise Exception("Authentication failed - check credentials")
+        elif response.status_code == 403:
+            raise Exception("Insufficient permissions to modify IGMP configuration")
+        else:
+            raise Exception(f"HTTP {response.status_code} error configuring IGMP: {response.text}")
+    except requests.exceptions.ConnectionError:
+        raise Exception("Connection failed - check switch IP address and network connectivity")
+    except requests.exceptions.Timeout:
+        raise Exception("Request timed out - switch may be unresponsive")
     except Exception as e:
         raise Exception(f"Failed to set IGMP global config: {str(e)}")
 

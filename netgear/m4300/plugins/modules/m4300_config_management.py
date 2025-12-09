@@ -23,7 +23,7 @@ options:
     description:
       - Configuration operation to perform.
     type: str
-    choices: [compare]
+    choices: [compare, save]
     required: true
   compare_type:
     description:
@@ -48,6 +48,10 @@ EXAMPLES = '''
   netgear.m4300.m4300_config_management:
     operation: compare
     compare_type: stob
+
+- name: Save running configuration to startup configuration
+  netgear.m4300.m4300_config_management:
+    operation: save
 '''
 
 RETURN = '''
@@ -102,10 +106,27 @@ def compare_configs(host, port, token, compare_type):
         raise Exception(f"Failed to compare configs: {str(e)}")
 
 
+def save_config(host, port, token):
+    """Save running configuration to startup configuration."""
+    url = f"https://{host}:{port}/api/v1/config_copy"
+    headers = {
+        'Authorization': f'Bearer {token}',
+        'Content-Type': 'application/json'
+    }
+    params = {'directive': 'rtos'}
+
+    try:
+        response = requests.post(url, headers=headers, params=params, verify=False, timeout=30)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        raise Exception(f"Failed to save configuration: {str(e)}")
+
+
 def main():
     """Main module execution."""
     argument_spec = dict(
-        operation=dict(type='str', choices=['compare'], required=True),
+        operation=dict(type='str', choices=['compare', 'save'], required=True),
         compare_type=dict(type='str', choices=['rtos', 'stob'], default='rtos'),
     )
 
@@ -139,6 +160,16 @@ def main():
                 changed=False,
                 result=result,
                 message=f"Configuration comparison completed ({compare_type})"
+            )
+
+        elif operation == 'save':
+            # Save running configuration to startup configuration
+            result = save_config(host, port_num, token)
+
+            module.exit_json(
+                changed=True,
+                result=result,
+                message="Configuration saved successfully"
             )
 
     except Exception as e:

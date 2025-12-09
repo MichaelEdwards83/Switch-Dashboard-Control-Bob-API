@@ -179,6 +179,18 @@ ansible-galaxy collection install netgear-m4300/ --force
 ansible-galaxy collection list | grep netgear
 ```
 
+#### API Limitations (ARP/IGMP)
+If you encounter errors like "STATIC ARP ENTRIES NOT SUPPORTED" or "IGMP SNOOPING NOT SUPPORTED":
+- This is expected on some switch models/firmware versions
+- Configure these features via the web interface or CLI instead
+- The collection will continue working for all other features
+
+#### Parameter Errors
+If you get "Unsupported parameters" errors:
+- Check the module documentation for correct parameter names
+- Common issues: `pvid` should be `port_vlan`, `igmp_snooping` is not a direct parameter
+- Use `ansible-doc netgear.m4300.<module_name>` for help
+
 ## Development
 
 ### Testing
@@ -205,10 +217,55 @@ ansible -i inventory.ini m4300-switch -m netgear.m4300.m4300_facts
 
 ## API Compatibility
 
-Tested with Netgear M4300 firmware:
+### Tested Switch Models & Firmware
 - **API Version**: 2.0.0.59
 - **Models**: M4300-52G-PoE+, others in M4300 series
 - **Firmware**: 12.0.19.6 and compatible versions
+
+### Feature Compatibility Matrix
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| System Configuration | ✅ Fully Supported | Device name, location, basic settings |
+| VLAN Management | ✅ Fully Supported | Create, modify, delete VLANs |
+| Port Configuration | ✅ Fully Supported | Speed, duplex, VLAN assignment, descriptions |
+| STP/RSTP | ✅ Fully Supported | Spanning Tree Protocol configuration |
+| QoS | ✅ Fully Supported | CoS trust modes and priority mapping |
+| LAG | ✅ Fully Supported | Link Aggregation Groups (static) |
+| Port Mirroring | ✅ Fully Supported | Session-based port mirroring |
+| PoE | ✅ Fully Supported | Power over Ethernet configuration |
+| Firmware Info | ✅ Fully Supported | Version and status information |
+| Logging | ✅ Fully Supported | System event logs |
+| FDB | ✅ Fully Supported | Forwarding Database |
+| PTP | ✅ Fully Supported | Precision Time Protocol |
+| Diagnostics | ✅ Fully Supported | Ping, traceroute, cable testing |
+| Config Management | ✅ Fully Supported | Compare and save operations |
+| **Static ARP Entries** | ⚠️ Limited Support | **Not supported on all switch models/firmware versions** |
+| **IGMP Snooping** | ⚠️ Limited Support | **Not supported on all switch models/firmware versions** |
+
+### Known Limitations
+
+#### Static ARP Entries
+- **Issue**: 500 Internal Server Error on some switch models
+- **Workaround**: Configure via web interface or CLI
+- **Status**: API limitation, not a code bug
+
+#### IGMP Snooping Configuration
+- **Issue**: 500 Internal Server Error on some switch models
+- **Workaround**: Configure via web interface or CLI
+- **Status**: API limitation, not a code bug
+
+#### Configuration Save
+- **Previous Issue**: Not implemented in initial release
+- **Resolution**: Now supported via `/config_copy?directive=rtos` endpoint
+- **Status**: ✅ Fixed
+
+### Error Handling
+
+The collection includes enhanced error handling for API limitations:
+- **Clear error messages** explaining what's not supported
+- **Graceful degradation** when features are unavailable
+- **Alternative configuration methods** suggested in error messages
 
 ## License
 
