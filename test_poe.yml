@@ -1,0 +1,68 @@
+---
+- name: Test Netgear M4300 PoE Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Gather current PoE configuration
+      netgear.m4300.m4300_poe:
+        state: gathered
+      register: poe_result
+
+    - name: Debug PoE result
+      debug:
+        var: poe_result
+
+    - name: Configure global PoE settings
+      netgear.m4300.m4300_poe:
+        global_config:
+          main_operation_status: enabled
+          usage_threshold: 90
+          power_management_mode: static
+          power_detection_mode: 3
+          traps: enabled
+        state: present
+      register: global_result
+
+    - name: Debug global configuration result
+      debug:
+        var: global_result
+
+    - name: Configure PoE for specific ports
+      netgear.m4300.m4300_poe:
+        port_config:
+          - port: 1
+            enable: true
+            power_limit: 15400
+            classification: 2
+          - port: 2
+            enable: true
+            power_limit: 30000
+            classification: 3
+        state: present
+      register: port_result
+
+    - name: Debug port configuration result
+      debug:
+        var: port_result
+
+    - name: Disable PoE on port 3
+      netgear.m4300.m4300_poe:
+        port_config:
+          - port: 3
+            enable: false
+        state: present
+      register: disable_result
+
+    - name: Debug disable result
+      debug:
+        var: disable_result
+
+    - name: Verify PoE configuration was applied
+      netgear.m4300.m4300_poe:
+        state: gathered
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result

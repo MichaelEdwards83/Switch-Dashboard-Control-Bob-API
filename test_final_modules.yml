@@ -1,0 +1,58 @@
+---
+- name: Test Final Netgear M4300 Modules (100% API Coverage)
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    # Test IGMP Module
+    - name: Get IGMP snooping configuration
+      netgear.m4300.m4300_igmp:
+        state: gathered
+      register: igmp_result
+
+    - name: Debug IGMP result
+      debug:
+        var: igmp_result
+
+    # Test Firmware Module
+    - name: Get firmware information
+      netgear.m4300.m4300_firmware:
+        state: gathered
+      register: firmware_result
+
+    - name: Debug firmware result
+      debug:
+        var: firmware_result
+
+    # Test Config Management Module
+    - name: Compare running vs startup config
+      netgear.m4300.m4300_config_management:
+        operation: compare
+        compare_type: rtos
+      register: config_result
+
+    - name: Debug config comparison result
+      debug:
+        var: config_result
+
+    # Test Bridge Module
+    - name: Get bridge configuration
+      netgear.m4300.m4300_bridge:
+        state: gathered
+      register: bridge_result
+
+    - name: Debug bridge result
+      debug:
+        var: bridge_result
+
+    # Test Reboot Module (Check Mode Only - Don't Actually Reboot)
+    - name: Check reboot operation (check mode only)
+      netgear.m4300.m4300_reboot:
+        confirm: true
+        delay: 5
+      check_mode: true
+      register: reboot_result
+
+    - name: Debug reboot check result
+      debug:
+        var: reboot_result

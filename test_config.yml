@@ -1,0 +1,32 @@
+---
+- name: Test Netgear M4300 Config Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Get current device name
+      netgear.m4300.m4300_config:
+        device_name: ""  # Empty to just read
+      register: config_result
+
+    - name: Debug config result
+      debug:
+        var: config_result
+
+    - name: Set device name (safe change)
+      netgear.m4300.m4300_config:
+        device_name: "TestSwitch"
+      register: set_result
+
+    - name: Debug set result
+      debug:
+        var: set_result
+
+    - name: Verify name was set
+      netgear.m4300.m4300_config:
+        device_name: ""  # Read current
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result

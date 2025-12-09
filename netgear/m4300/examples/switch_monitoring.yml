@@ -1,0 +1,141 @@
+---
+# M4300 Switch Monitoring Playbook
+# This playbook demonstrates monitoring and health checking of M4300 switches
+# using the facts module to gather system information and statistics.
+
+- name: M4300 Switch Monitoring
+  hosts: m4300
+  gather_facts: false
+
+  vars:
+    # Monitoring thresholds
+    cpu_warning_threshold: 80
+    memory_warning_threshold: 85
+    temp_warning_threshold: 60
+
+  tasks:
+    # Step 1: Gather comprehensive system facts
+    - name: Gather all system facts
+      netgear.m4300.m4300_facts:
+        gather_subset: all
+      register: system_facts
+
+    # Step 2: Extract and analyze system health
+    - name: Analyze system health
+      set_fact:
+        system_health:
+          hostname: "{{ system_facts.ansible_facts.m4300_device_info.name | default('Unknown') }}"
+          model: "{{ system_facts.ansible_facts.m4300_device_info.model }}"
+          serial: "{{ system_facts.ansible_facts.m4300_device_info.serialNumber }}"
+          firmware: "{{ system_facts.ansible_facts.m4300_device_info.swVer }}"
+          uptime: "{{ system_facts.ansible_facts.m4300_device_info.upTime }}"
+          cpu_usage: "{{ system_facts.ansible_facts.m4300_device_info.cpuUsage | regex_replace('%', '') | int }}"
+          memory_usage: "{{ system_facts.ansible_facts.m4300_device_info.memoryUsage | regex_replace('%', '') | int }}"
+          poe_enabled: "{{ system_facts.ansible_facts.m4300_device_info.poeState }}"
+          active_ports: "{{ system_facts.ansible_facts.m4300_device_info.numOfActivePorts }}"
+          total_ports: "{{ system_facts.ansible_facts.m4300_device_info.numOfPorts }}"
+
+    # Step 3: Check temperature sensors
+    - name: Analyze temperature sensors
+      set_fact:
+        temp_status: |
+          {% set temp_issues = [] %}
+          {% for sensor in system_facts.ansible_facts.m4300_device_info.temperatureSensors %}
+          {% if sensor.sensorTemp > temp_warning_threshold %}
+          {% set _ = temp_issues.append(sensor.sensorDesc ~ ': ' ~ sensor.sensorTemp ~ '°C (WARNING)') %}
+          {% else %}
+          {% set _ = temp_issues.append(sensor.sensorDesc ~ ': ' ~ sensor.sensorTemp ~ '°C (OK)') %}
+          {% endif %}
+          {% endfor %}
+          {{ temp_issues }}
+      when: system_facts.ansible_facts.m4300_device_info.temperatureSensors is defined
+
+    # Step 4: Check fan status
+    - name: Analyze fan status
+      set_fact:
+        fan_status: |
+          {% set fan_issues = [] %}
+          {% for fan in system_facts.ansible_facts.m4300_device_info.fanState %}
+          {% for key, value in fan.items() %}
+          {% if 'operational' not in value | lower %}
+          {% set _ = fan_issues.append(key ~ ': ' ~ value ~ ' (WARNING)') %}
+          {% else %}
+          {% set _ = fan_issues.append(key ~ ': ' ~ value ~ ' (OK)') %}
+          {% endif %}
+          {% endfor %}
+          {% endfor %}
+          {{ fan_issues }}
+      when: system_facts.ansible_facts.m4300_device_info.fanState is defined
+
+    # Step 5: Analyze LLDP neighbors
+    - name: Analyze LLDP neighbors
+      set_fact:
+        neighbor_summary: |
+          {% set neighbors = system_facts.ansible_facts.m4300_lldp_neighbors %}
+          {% if neighbors %}
+          Found {{ neighbors | length }} LLDP neighbor(s):
+          {% for neighbor in neighbors[:5] %}  # Show first 5
+          - {{ neighbor.remoteSysName | default('Unknown') }} ({{ neighbor.remotePortId | default('Unknown') }})
+          {% endfor %}
+          {% if neighbors | length > 5 %}
+          ... and {{ (neighbors | length) - 5 }} more
+          {% endif %}
+          {% else %}
+          No LLDP neighbors detected
+          {% endif %}
+
+    # Step 6: Generate health report
+    - name: Generate system health report
+      debug:
+        msg: |
+          M4300 Switch Health Report
+          ===========================
+          Device Information:
+            Hostname: {{ system_health.hostname }}
+            Model: {{ system_health.model }}
+            Serial: {{ system_health.serial }}
+            Firmware: {{ system_health.firmware }}
+            Uptime: {{ system_health.uptime }}
+
+          System Resources:
+            CPU Usage: {{ system_health.cpu_usage }}% {{ '⚠️ WARNING' if system_health.cpu_usage > cpu_warning_threshold else '✅ OK' }}
+            Memory Usage: {{ system_health.memory_usage }}% {{ '⚠️ WARNING' if system_health.memory_usage > memory_warning_threshold else '✅ OK' }}
+            PoE Status: {{ 'Enabled' if system_health.poe_enabled else 'Disabled' }}
+            Active Ports: {{ system_health.active_ports }}/{{ system_health.total_ports }}
+
+          Temperature Status:
+          {% for status in temp_status %}
+          - {{ status }}
+          {% endfor %}
+
+          Fan Status:
+          {% for status in fan_status %}
+          - {{ status }}
+          {% endfor %}
+
+          Network Neighbors:
+          {{ neighbor_summary }}
+
+          Overall Status: {{ '⚠️ WARNING' if (system_health.cpu_usage > cpu_warning_threshold or system_health.memory_usage > memory_warning_threshold) else '✅ HEALTHY' }}
+
+    # Step 7: Alert on critical issues
+    - name: Alert on high resource usage
+      debug:
+        msg: "🚨 ALERT: High {{ item.metric }} usage detected ({{ item.value }}%)"
+      loop:
+        - { metric: 'CPU', value: "{{ system_health.cpu_usage }}" }
+        - { metric: 'Memory', value: "{{ system_health.memory_usage }}" }
+      when: item.value | int > 90
+
+    # Step 8: Optional - Save monitoring data
+    - name: Save monitoring snapshot (optional)
+      copy:
+        content: "{{ system_facts | to_nice_json }}"
+        dest: "/tmp/m4300_monitoring_{{ ansible_date_time.iso8601 }}.json"
+      delegate_to: localhost
+      run_once: true
+      when: save_monitoring_data | default(false)
+
+    - name: Display monitoring completion
+      debug:
+        msg: "Switch monitoring complete. Use 'save_monitoring_data: true' to save JSON snapshots."

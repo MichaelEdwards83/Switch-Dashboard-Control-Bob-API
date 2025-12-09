@@ -1,0 +1,55 @@
+---
+- name: Test Netgear M4300 STP Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Gather current STP configuration
+      netgear.m4300.m4300_stp:
+        state: gathered
+      register: stp_result
+
+    - name: Debug STP result
+      debug:
+        var: stp_result
+
+    - name: Configure STP with custom bridge priority
+      netgear.m4300.m4300_stp:
+        mode: rstp
+        bridge_priority: 4096
+        hello_time: 2
+        max_age: 20
+        forward_delay: 15
+        state: present
+      register: config_result
+
+    - name: Debug configuration result
+      debug:
+        var: config_result
+
+    - name: Configure STP port settings
+      netgear.m4300.m4300_stp:
+        ports:
+          - port: 1
+            priority: 64
+            path_cost: 4
+            state: enabled
+          - port: 2
+            priority: 128
+            path_cost: 19
+            state: enabled
+        state: present
+      register: port_result
+
+    - name: Debug port configuration result
+      debug:
+        var: port_result
+
+    - name: Verify STP configuration was applied
+      netgear.m4300.m4300_stp:
+        state: gathered
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result

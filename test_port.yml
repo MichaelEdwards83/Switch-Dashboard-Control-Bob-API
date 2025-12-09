@@ -1,0 +1,35 @@
+---
+- name: Test Netgear M4300 Port Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Gather port 1 configuration and statistics
+      netgear.m4300.m4300_port:
+        port: 1
+        state: gathered
+      register: port_result
+
+    - name: Debug port result
+      debug:
+        var: port_result
+
+    - name: Set port description (safe change)
+      netgear.m4300.m4300_port:
+        port: 1
+        description: "Test Port Description"
+      register: desc_result
+
+    - name: Debug description change result
+      debug:
+        var: desc_result
+
+    - name: Verify description was set
+      netgear.m4300.m4300_port:
+        port: 1
+        state: gathered
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result

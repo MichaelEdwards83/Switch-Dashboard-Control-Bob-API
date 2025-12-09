@@ -1,0 +1,78 @@
+---
+- name: Test Netgear M4300 LAG and Mirroring Modules
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    # Test LAG Module
+    - name: Gather current LAG 1 configuration
+      netgear.m4300.m4300_lag:
+        lag_group: 1
+        state: gathered
+      register: lag_result
+
+    - name: Debug LAG result
+      debug:
+        var: lag_result
+
+    - name: Create a static LAG with ports 1 and 2
+      netgear.m4300.m4300_lag:
+        lag_group: 1
+        name: "Test-LAG"
+        admin_mode: true
+        type: static
+        members: [1, 2]
+        state: present
+      register: lag_create_result
+
+    - name: Debug LAG creation result
+      debug:
+        var: lag_create_result
+
+    - name: Remove the test LAG
+      netgear.m4300.m4300_lag:
+        lag_group: 1
+        state: absent
+      register: lag_remove_result
+
+    - name: Debug LAG removal result
+      debug:
+        var: lag_remove_result
+
+    # Test Mirroring Module
+    - name: Gather current mirroring session 1 configuration
+      netgear.m4300.m4300_mirroring:
+        session_num: 1
+        state: gathered
+      register: mirror_result
+
+    - name: Debug mirroring result
+      debug:
+        var: mirror_result
+
+    - name: Create a port mirroring session
+      netgear.m4300.m4300_mirroring:
+        session_num: 1
+        session_mode: true
+        dest_port: 10
+        source_ports:
+          - port: 1
+            direction: bidirectional
+          - port: 2
+            direction: ingress
+        state: present
+      register: mirror_create_result
+
+    - name: Debug mirroring creation result
+      debug:
+        var: mirror_create_result
+
+    - name: Remove the mirroring session
+      netgear.m4300.m4300_mirroring:
+        session_num: 1
+        state: absent
+      register: mirror_remove_result
+
+    - name: Debug mirroring removal result
+      debug:
+        var: mirror_remove_result

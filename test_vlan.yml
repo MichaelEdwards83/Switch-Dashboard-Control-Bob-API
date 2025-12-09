@@ -1,0 +1,46 @@
+---
+- name: Test Netgear M4300 VLAN Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Gather VLAN 1 information (default VLAN)
+      netgear.m4300.m4300_vlan:
+        vlan_id: 1
+        state: gathered
+      register: vlan_result
+
+    - name: Debug VLAN result
+      debug:
+        var: vlan_result
+
+    - name: Create test VLAN 100
+      netgear.m4300.m4300_vlan:
+        vlan_id: 100
+        name: TestVLAN
+        state: present
+      register: create_result
+
+    - name: Debug create result
+      debug:
+        var: create_result
+
+    - name: Verify VLAN 100 was created
+      netgear.m4300.m4300_vlan:
+        vlan_id: 100
+        state: gathered
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result
+
+    - name: Delete test VLAN 100
+      netgear.m4300.m4300_vlan:
+        vlan_id: 100
+        state: absent
+      register: delete_result
+
+    - name: Debug delete result
+      debug:
+        var: delete_result

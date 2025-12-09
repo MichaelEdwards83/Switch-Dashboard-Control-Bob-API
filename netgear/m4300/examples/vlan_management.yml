@@ -1,0 +1,134 @@
+---
+# M4300 VLAN Management Playbook
+# This playbook demonstrates comprehensive VLAN configuration
+# including multiple VLANs, port assignments, and trunk setup.
+
+- name: M4300 VLAN Management
+  hosts: m4300
+  gather_facts: false
+
+  vars:
+    # VLAN definitions
+    vlans:
+      - id: 10
+        name: "Management"
+        igmp_snooping: true
+        description: "Switch management traffic"
+      - id: 100
+        name: "Data"
+        igmp_snooping: true
+        description: "User data traffic"
+      - id: 200
+        name: "Voice"
+        igmp_snooping: true
+        voice_vlan: true
+        description: "IP phone traffic"
+      - id: 300
+        name: "Guest"
+        igmp_snooping: false
+        description: "Guest wireless access"
+
+    # Port assignments
+    port_assignments:
+      # Access ports (untagged)
+      access_ports:
+        - port: 1
+          vlan: 100
+          description: "Data Access Port 1"
+        - port: 2
+          vlan: 200
+          description: "Voice Access Port 2"
+        - port: 3
+          vlan: 300
+          description: "Guest Access Port 3"
+
+      # Trunk ports (tagged)
+      trunk_ports: [49, 50]  # Uplink ports
+
+  tasks:
+    # Step 1: Create all VLANs
+    - name: Create VLANs
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ item.id }}"
+        name: "{{ item.name }}"
+        igmp_snooping: "{{ item.igmp_snooping }}"
+        voice_vlan: "{{ item.voice_vlan | default(false) }}"
+        state: present
+      loop: "{{ vlans }}"
+      register: vlan_creation
+
+    - name: Display VLAN creation results
+      debug:
+        msg: "Created VLAN {{ item.item.id }} ({{ item.item.name }}): {{ item.changed }}"
+      loop: "{{ vlan_creation.results }}"
+
+    # Step 2: Configure access ports (untagged membership)
+    # Note: Port configuration commented out until module is tested
+    # - name: Configure access ports
+    #   netgear.m4300.m4300_port:
+    #     port: "{{ item.port }}"
+    #     description: "{{ item.description }}"
+    #     port_vlan: "{{ item.vlan }}"
+    #     admin_mode: true
+    #   loop: "{{ port_assignments.access_ports }}"
+    #   register: access_port_config
+
+    # Step 3: Configure VLAN membership for access ports
+    # This demonstrates adding ports to VLANs
+    - name: Add access ports to their VLANs
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ item.vlan }}"
+        members:
+          ports:
+            - port: "{{ item.port }}"
+              tagged: false  # Untagged for access ports
+      loop: "{{ port_assignments.access_ports }}"
+      register: vlan_membership
+
+    # Step 4: Configure trunk ports (tagged membership for all VLANs)
+    # This would add trunk ports to all VLANs as tagged members
+    - name: Add trunk ports to all VLANs
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ item[0].id }}"
+        members:
+          ports:
+            - port: "{{ item[1] }}"
+              tagged: true  # Tagged for trunk ports
+      loop: "{{ vlans | product(port_assignments.trunk_ports) | list }}"
+      register: trunk_membership
+
+    # Step 5: Gather VLAN information for verification
+    - name: Gather VLAN information for all configured VLANs
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ item.id }}"
+        state: gathered
+      loop: "{{ vlans }}"
+      register: vlan_info
+
+    # Step 6: Display VLAN summary
+    - name: Display VLAN configuration summary
+      debug:
+        msg: |
+          VLAN Configuration Summary
+          ==========================
+          {% for vlan in vlans %}
+          VLAN {{ vlan.id }} ({{ vlan.name }}):
+            - Description: {{ vlan.description }}
+            - IGMP Snooping: {{ vlan.igmp_snooping }}
+            - Voice VLAN: {{ vlan.voice_vlan | default(false) }}
+            - Port Members: {{ vlan_info.results[loop.index0].vlan.membership.portMembers | length }}
+          {% endfor %}
+
+          Total VLANs Configured: {{ vlans | length }}
+          Access Ports Configured: {{ port_assignments.access_ports | length }}
+          Trunk Ports: {{ port_assignments.trunk_ports | length }}
+
+    # Step 7: Save configuration
+    - name: Save VLAN configuration
+      netgear.m4300.m4300_config:
+        config_copy: rtos
+      register: config_save
+
+    - name: Display completion message
+      debug:
+        msg: "VLAN management complete! Configuration saved: {{ config_save.changed }}"

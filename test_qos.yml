@@ -1,0 +1,43 @@
+---
+- name: Test Netgear M4300 QoS Module
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Gather current QoS configuration
+      netgear.m4300.m4300_qos:
+        state: gathered
+      register: qos_result
+
+    - name: Debug QoS result
+      debug:
+        var: qos_result
+
+    - name: Configure CoS trust with default priority mapping
+      netgear.m4300.m4300_qos:
+        cos_trust:
+          trust_mode: cos
+          priority_map:
+            0: 0
+            1: 0
+            2: 1
+            3: 1
+            4: 2
+            5: 2
+            6: 3
+            7: 3
+        state: present
+      register: trust_result
+
+    - name: Debug trust configuration result
+      debug:
+        var: trust_result
+
+    - name: Verify QoS configuration was applied
+      netgear.m4300.m4300_qos:
+        state: gathered
+      register: verify_result
+
+    - name: Debug verification
+      debug:
+        var: verify_result

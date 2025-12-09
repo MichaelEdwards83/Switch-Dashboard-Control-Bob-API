@@ -1,0 +1,25 @@
+---
+- name: Test Netgear M4300 Collection
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    - name: Test authentication
+      netgear.m4300.m4300_auth:
+        username: admin
+        password: password
+        state: present
+      register: auth_result
+
+    - name: Debug auth result
+      debug:
+        var: auth_result
+
+    - name: Gather basic facts
+      netgear.m4300.m4300_facts:
+        gather_subset: [device_info]
+      register: facts_result
+
+    - name: Debug facts result
+      debug:
+        var: facts_result

@@ -1,0 +1,96 @@
+---
+# Basic M4300 Switch Setup Playbook
+# This playbook demonstrates initial configuration of a Netgear M4300 switch
+# including device naming, management VLAN setup, and basic port configuration.
+
+- name: Basic M4300 Switch Setup
+  hosts: m4300
+  gather_facts: false
+
+  vars:
+    # Switch identification
+    switch_name: "Core-Switch-01"
+    switch_location: "DataCenter-Rack-5"
+
+    # Management VLAN configuration
+    mgmt_vlan_id: 10
+    mgmt_vlan_name: "Management"
+
+    # Port configuration
+    uplink_ports: [49, 50]  # 10G ports for uplink
+    access_ports: [1, 2, 3, 4, 5, 6, 7, 8]  # Access ports for devices
+
+  tasks:
+    # Step 1: Configure basic device information
+    - name: Set device name and location
+      netgear.m4300.m4300_config:
+        device_name: "{{ switch_name }}"
+        device_location: "{{ switch_location }}"
+      register: device_config
+
+    - name: Configure console terminal settings
+      netgear.m4300.m4300_config:
+        system_config:
+          access_type: console
+          terminal_length: 50
+          serial_timeout: 600
+      register: console_config
+
+    # Step 2: Create management VLAN
+    - name: Create management VLAN
+      netgear.m4300.m4300_vlan:
+        vlan_id: "{{ mgmt_vlan_id }}"
+        name: "{{ mgmt_vlan_name }}"
+        igmp_snooping: true
+        state: present
+      register: mgmt_vlan
+
+    # Step 3: Note about port configuration
+    # Port configuration modules are implemented but not yet tested
+    # Uncomment when port module testing is complete
+    # - name: Configure uplink ports as trunk
+    #   netgear.m4300.m4300_port:
+    #     port: "{{ item }}"
+    #     description: "Uplink Port {{ item }}"
+    #     admin_mode: true
+    #     speed: 10000
+    #     duplex: full
+    #   loop: "{{ uplink_ports }}"
+    #   register: uplink_config
+
+    # - name: Configure access ports
+    #   netgear.m4300.m4300_port:
+    #     port: "{{ item }}"
+    #     description: "Access Port {{ item }}"
+    #     admin_mode: true
+    #     speed: auto
+    #     duplex: auto
+    #     port_vlan: 1  # Default VLAN for access ports
+    #   loop: "{{ access_ports }}"
+    #   register: access_config
+
+    # Step 5: Save configuration
+    - name: Save running configuration to startup config
+      netgear.m4300.m4300_config:
+        config_copy: rtos
+      register: config_save
+
+    # Step 6: Gather final facts for verification
+    - name: Gather final device facts
+      netgear.m4300.m4300_facts:
+        gather_subset: [device_info, lldp_neighbors]
+      register: final_facts
+
+    # Step 7: Display configuration summary
+    - name: Display configuration summary
+      debug:
+        msg: |
+          Switch Configuration Complete!
+          ===============================
+          Device Name: {{ switch_name }}
+          Location: {{ switch_location }}
+          Management VLAN: {{ mgmt_vlan_id }} ({{ mgmt_vlan_name }})
+          Uplink Ports: {{ uplink_ports | join(', ') }}
+          Access Ports: {{ access_ports | join(', ') }}
+          Configuration Saved: {{ config_save.changed }}
+          Neighbor Count: {{ final_facts.ansible_facts.m4300_lldp_neighbors | length }}

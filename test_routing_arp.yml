@@ -1,0 +1,50 @@
+---
+- name: Test Netgear M4300 Routing and ARP Modules
+  hosts: m4300
+  gather_facts: false
+
+  tasks:
+    # Test Routing Module
+    - name: Gather current routing table
+      netgear.m4300.m4300_routing:
+        state: gathered
+      register: routing_result
+
+    - name: Debug routing result
+      debug:
+        var: routing_result
+
+    # Skip route addition - API may not support static route creation
+    # - name: Add a static route (test - may not work on all switches)
+    #   netgear.m4300.m4300_routing:
+    #     destination: 192.168.100.0/24
+    #     next_hop: 192.168.1.1
+    #     metric: 5
+    #     state: present
+    #   register: route_add_result
+    #
+    # - name: Debug route addition result
+    #   debug:
+    #     var: route_add_result
+
+    # Test ARP Module
+    - name: Gather current ARP table
+      netgear.m4300.m4300_arp:
+        state: gathered
+      register: arp_result
+
+    - name: Debug ARP result
+      debug:
+        var: arp_result
+
+    - name: Add a static ARP entry (test - may not work on all switches)
+      netgear.m4300.m4300_arp:
+        ip_address: 192.168.1.100
+        mac_address: aa:bb:cc:dd:ee:ff
+        vlan_id: 1
+        state: present
+      register: arp_add_result
+
+    - name: Debug ARP addition result
+      debug:
+        var: arp_add_result
