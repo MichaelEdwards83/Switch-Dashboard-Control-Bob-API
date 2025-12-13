@@ -5,3 +5,10 @@ __pycache__/
 .env
 venv/
 *.egg-info/
+
+# Ansible Collection build artifacts
+*.tar.gz
+
+# Build-generated files
+requirements.txt
+plugins/
