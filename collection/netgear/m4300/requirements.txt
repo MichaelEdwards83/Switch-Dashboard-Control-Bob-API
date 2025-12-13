@@ -1,0 +1,12 @@
+# Python dependencies for netgear.m4300 collection
+# These packages are required for the collection modules to function
+
+# HTTP requests library - used by modules for REST API communication
+requests>=2.25.0
+
+# Additional dependencies that may be needed for OpenAPI client
+# (if custom OpenAPI client is integrated into the collection)
+# openapi-generator dependencies would go here if needed
+
+# Note: Ansible core dependencies (ansible.netcommon) are specified in galaxy.yml
+# and should be installed via ansible-galaxy collection install

@@ -16,17 +16,22 @@ module: m4300_vlan
 author: Ready-1
 short_description: Manage VLANs on Netgear M4300 switches
 description:
-  - This module manages VLAN configuration on Netgear M4300 switches.
+  - This module manages VLAN configuration on Netgear M4300 switches via REST API.
   - It can create, modify, and delete VLANs, and manage port membership.
+  - Corresponds to OpenAPI endpoints /swcfg_vlan and /swcfg_vlan_membership.
 options:
   vlan_id:
     description:
-      - VLAN ID to manage.
+      - VLAN ID to manage (1-4093).
+      - Corresponds to vlanId in swcfg_vlan schema.
     type: int
     required: true
+    minimum: 1
+    maximum: 4093
   name:
     description:
       - VLAN name.
+      - Corresponds to name in swcfg_vlan schema.
     type: str
   state:
     description:
@@ -37,26 +42,31 @@ options:
   voice_vlan:
     description:
       - Enable voice VLAN.
+      - Corresponds to voiceVlanState in swcfg_vlan schema.
     type: bool
     default: false
   auto_voip:
     description:
       - Enable auto VoIP.
+      - Corresponds to autoVoipState in swcfg_vlan schema.
     type: bool
     default: false
   auto_video:
     description:
       - Enable auto video.
+      - Corresponds to autoVideoState in swcfg_vlan schema.
     type: bool
     default: false
   igmp_snooping:
     description:
       - Enable IGMP snooping for the VLAN.
+      - Corresponds to igmpState in igmpConfig of swcfg_vlan schema.
     type: bool
     default: false
   members:
     description:
       - Port membership configuration.
+      - Uses /swcfg_vlan_membership endpoint.
     type: dict
     suboptions:
       ports:
@@ -73,13 +83,16 @@ options:
             description:
               - Whether the port is tagged for this VLAN.
             type: bool
+            default: false
           pvid:
             description:
               - Port VLAN ID for this port.
             type: int
 notes:
   - This module requires an established connection using the netgear.m4300.m4300 httpapi plugin.
-  - Use state=gathered to retrieve current VLAN configuration.
+  - Use state=gathered to retrieve current VLAN configuration without making changes.
+  - Supports check_mode for dry-run validation.
+  - CLI equivalent commands: vlan <vlan_id>, vlan name <name>, vlan participation include/exclude
 '''
 
 EXAMPLES = '''

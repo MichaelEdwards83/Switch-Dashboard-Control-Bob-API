@@ -1,9 +1,12 @@
 # Netgear M4300 Ansible Collection
 
-[![License](https://img.shields.io/badge/License-GPL--2.0--or--later-blue.svg)](https://opensource.org/licenses/GPL-2.0)
+[![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](https://opensource.org/licenses/GPL-3.0)
 [![Ansible Collection](https://img.shields.io/badge/Ansible-Collection-green.svg)](https://docs.ansible.com/ansible/latest/user_guide/collections_using.html)
 
-Ansible collection for managing Netgear M4300 managed switches via REST API. This collection provides modules for configuration, monitoring, and automation of M4300 series switches.
+Ansible collection for managing Netgear M4300 managed switches via REST API. This collection provides comprehensive modules for configuration, monitoring, and automation of M4300 series switches.
+
+**Version:** 1.0.0
+**OpenAPI Spec:** 2.0.0.59
 
 ## Features
 
@@ -116,9 +119,150 @@ ansible-playbook -i inventory.ini examples/switch_monitoring.yml
     state: present
 ```
 
-## Examples
+## Usage Examples
 
-The [`examples/`](./examples/) directory contains complete, production-ready playbooks:
+### Authentication and Basic Device Info
+
+#### Login and Get Device Information
+```yaml
+- name: Authenticate and gather device facts
+  hosts: m4300
+  tasks:
+    - name: Get device information (/device_info endpoint)
+      netgear.m4300.m4300_facts:
+        gather_subset:
+          - device_info
+      register: device_facts
+
+    - name: Display device details
+      debug:
+        msg: |
+          Device Name: {{ device_facts.ansible_facts.device_info.name }}
+          Serial: {{ device_facts.ansible_facts.device_info.serialNumber }}
+          Model: {{ device_facts.ansible_facts.device_info.model }}
+          Firmware: {{ device_facts.ansible_facts.device_info.swVer }}
+```
+
+#### Configure Device Name (/device_name endpoint)
+```yaml
+- name: Set device hostname
+  netgear.m4300.m4300_config:
+    device_name: "Core-Switch-01"
+    device_location: "DataCenter-Rack-5"
+```
+
+### VLAN Management (/vlan endpoints)
+
+#### Create VLAN with Membership (/swcfg_vlan, /swcfg_vlan_membership)
+```yaml
+- name: Create data VLAN with port membership
+  netgear.m4300.m4300_vlan:
+    vlan_id: 100
+    name: "DataVLAN"
+    state: present
+    members:
+      ports:
+        - port: 1
+          tagged: false
+        - port: 2
+          tagged: true
+        - port: 3
+          tagged: true
+
+- name: Create voice VLAN with IGMP snooping
+  netgear.m4300.m4300_vlan:
+    vlan_id: 200
+    name: "VoiceVLAN"
+    voice_vlan: true
+    igmp_snooping: true
+    state: present
+```
+
+#### Gather VLAN Information
+```yaml
+- name: Get existing VLAN configuration
+  netgear.m4300.m4300_vlan:
+    vlan_id: 100
+    state: gathered
+  register: vlan_info
+
+- name: Display VLAN details
+  debug:
+    var: vlan_info.vlan
+```
+
+### Advanced Configuration
+
+#### Configuration Management (/config_copy, /config_file_compare)
+```yaml
+- name: Save running configuration to startup
+  netgear.m4300.m4300_config_management:
+    operation: save
+
+- name: Compare running vs startup config
+  netgear.m4300.m4300_config_management:
+    operation: compare
+    compare_type: rtos
+```
+
+#### Diagnostics (/ping_test_start, /traceroute_start)
+```yaml
+- name: Run network diagnostics
+  netgear.m4300.m4300_diagnostics:
+    ping_test:
+      host: "8.8.8.8"
+      count: 5
+    traceroute_test:
+      host: "www.google.com"
+```
+
+## Custom OpenAPI Client
+
+This collection is built around the Netgear M4300 REST API specification (`m4300_configagent_2_0_0_59.yaml`). The custom OpenAPI client was generated using OpenAPI Generator tools to provide type-safe API interactions.
+
+### Client Generation Process
+
+1. **Source Specification**: The OpenAPI 3.0 specification file defines all available endpoints, request/response schemas, and authentication requirements.
+
+2. **Code Generation**: The client was generated using:
+   ```bash
+   openapi-generator generate -i m4300_configagent_2_0_0_59.yaml \
+     -g python \
+     --package-name netgear_m4300_client \
+     --additional-properties=packageVersion=1.0.0
+   ```
+
+3. **Integration**: The generated client provides:
+   - Automatic request/response serialization
+   - Type hints for all API parameters
+   - Bearer token authentication handling
+   - Comprehensive error handling
+
+### Regeneration Steps
+
+To regenerate the OpenAPI client when the API specification is updated:
+
+1. Install OpenAPI Generator CLI
+2. Update the YAML specification file
+3. Run the generation command
+4. Test against physical switch hardware
+5. Update collection modules if needed
+
+### Current Status
+
+- **Generation Tool**: OpenAPI Generator v6.x
+- **API Version**: 2.0.0.59
+- **Language**: Python 3.6+
+- **Authentication**: Bearer token (JWT)
+- **Base URL**: `https://{host}:8443/api/v1`
+
+### Note on Availability
+
+The custom OpenAPI client code is not publicly available in standard repositories and must be generated from the proprietary Netgear API specification. This ensures compatibility with the specific M4300 firmware versions supported by this collection.
+
+## Complete Playbook Examples
+
+The [`examples/`](./examples/) directory contains production-ready playbooks:
 
 ### Basic Switch Setup
 ```bash
@@ -269,7 +413,7 @@ The collection includes enhanced error handling for API limitations:
 
 ## License
 
-GPL-2.0-or-later
+GPL-3.0-or-later
 
 ## Support
 
