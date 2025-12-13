@@ -3,10 +3,10 @@
 # The namespace of the collection. This can be a company/brand/organization or product namespace under which all
 # content lives. May only contain alphanumeric lowercase characters and underscores. Namespaces cannot start with
 # underscores or numbers and cannot contain consecutive underscores
-namespace: netgear
+namespace: ready_1
 
 # The name of the collection. Has the same character restrictions as 'namespace'
-name: m4300
+name: netgear_m4300
 
 # The version of the collection. Must be compatible with semantic versioning
 version: 1.0.0
@@ -22,7 +22,7 @@ authors:
 
 ### OPTIONAL but strongly recommended
 # A short summary description of the collection
-description: Ansible collection for Netgear M4300 switches via REST API
+description: Unofficial Ansible collection for Netgear M4300 switches via REST API
 
 # Either a single license or a list of licenses for content inside of a collection. Ansible Galaxy currently only
 # accepts L(SPDX,https://spdx.org/licenses/) licenses. This key is mutually exclusive with 'license_file'
@@ -44,16 +44,16 @@ tags: [netgear, m4300, networking, switch, rest, api]
 dependencies: {"ansible.netcommon": ">=2.0.0"}
 
 # The URL of the originating SCM repository
-repository: http://example.com/repository
+repository: https://github.com/ready-1/netgear_m4300_ansible
 
 # The URL to any online docs
-documentation: http://docs.example.com
+documentation: https://github.com/ready-1/netgear_m4300_ansible
 
 # The URL to the homepage of the collection/project
-homepage: http://example.com
+homepage: https://github.com/ready-1/netgear_m4300_ansible
 
 # The URL to the collection issue tracker
-issues: http://example.com/issue/tracker
+issues: https://github.com/ready-1/netgear_m4300_ansible/issues
 
 # A list of file glob-like patterns used to filter any files or directories that should not be included in the build
 # artifact. A pattern is matched from the relative path of the file or directory of the collection directory. This
