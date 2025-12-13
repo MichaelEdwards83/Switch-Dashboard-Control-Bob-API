@@ -5,6 +5,13 @@
 
 Ansible collection for managing Netgear M4300 managed switches via REST API. This collection provides comprehensive modules for configuration, monitoring, and automation of M4300 series switches.
 
+## Project Disclaimer
+BETA SOFTWARE NOTICE
+This project is provided in BETA stage and is intended for testing and development purposes only. It is not ready for production use.
+NO WARRANTY: This software is provided "AS IS" without any warranties of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement.
+LIMITATION OF LIABILITY: In no event shall the authors or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
+Use at your own risk.
+
 ## Features
 
 - **Complete Switch Configuration**: VLANs, ports, STP, QoS, LAG, PoE, and more
@@ -166,4 +173,4 @@ GPL-2.0-or-later
 
 ---
 
-**Status**: Production Ready with 95%+ feature coverage and comprehensive error handling.
+**Status**: NOT Production Ready - 95%+ feature coverage and comprehensive error handling.  Still requires testing and validation of API integration.
