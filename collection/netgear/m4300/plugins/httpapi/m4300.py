@@ -8,6 +8,17 @@ This plugin handles authentication and connection management for the Netgear M43
 REST API, providing persistent connections and automatic token refresh.
 """
 
+DOCUMENTATION = r'''
+---
+httpapi: m4300
+short_description: HTTPAPI plugin for Netgear M4300 switches
+description:
+  - Provides low-level abstraction APIs for sending and receiving commands to/from Netgear M4300 switches via REST API.
+  - Handles authentication, request formatting, and responses for the M4300 REST API.
+version_added: "1.0.0"
+'''
+
+
 from __future__ import (absolute_import, division, print_function)
 __metaclass__ = type
 

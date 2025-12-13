@@ -8,6 +8,18 @@ Ansible collection for managing Netgear M4300 managed switches via REST API. Thi
 **Version:** 1.0.0
 **OpenAPI Spec:** 2.0.0.59
 
+## Disclaimer
+
+**BETA SOFTWARE NOTICE**
+
+This project is in BETA stage and is intended for testing and development purposes only. It is not ready for production use.
+
+**NO WARRANTY**: This software is provided "AS IS" without any warranties of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement.
+
+**LIMITATION OF LIABILITY**: In no event shall the authors or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
+
+Use at your own risk.
+
 ## Features
 
 - **Device Management**: Configure device names, locations, and system settings
